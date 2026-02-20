@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sort for Organizations</title>
+    <link rel="icon" type="image/png" href="sort-logo.png">
+    <link rel="apple-touch-icon" href="sort-logo.png">
+
+    <!-- Stylesheets -->
+    <link rel="stylesheet" href="css/styles.css">
+    <link rel="stylesheet" href="css/calendar.css">
+
+    <!-- CDN Libraries -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3.0.0/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.1/build/qrcode.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+    <script src="https://js.stripe.com/v3/"></script>
+</head>
+<body>
+
+    <!-- =============================================
+         LOADING SCREEN
+         ============================================= -->
+    <div id="view-loading" class="active">
+        <div class="loading-screen">
+            <div style="text-align:center">
+                <div class="spinner"></div>
+                <div class="loading-text">Loading...</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- =============================================
+         LOGIN VIEW
+         ============================================= -->
+    <div id="view-login">
+        <div class="login-page">
+            <div class="login-card">
+                <div class="logo"><span>Sort</span> for Organizations</div>
+                <p class="tagline">Manage your events, engage your community, and grow your reach</p>
+                <h2>Welcome</h2>
+                <p class="desc">Sign in with your Google account to manage your organization profile, create events, and connect with residents.</p>
+                <button class="google-btn" onclick="signInWithGoogle()">
+                    <svg viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 01-2.2 3.32v2.77h3.57c2.08-1.92 3.27-4.74 3.27-8.1z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
+                    Sign in with Google
+                </button>
+                <p class="footer-text">By signing in, you agree to Sort's Terms of Service</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- =============================================
+         ONBOARDING VIEW
+         ============================================= -->
+    <div id="view-onboarding">
+        <div class="onboarding-page">
+            <div class="onboarding-card">
+                <h2>Set up your organization</h2>
+                <p class="subtitle">Tell us about your organization to get started on Sort.</p>
+                <form id="onboarding-form" onsubmit="createOrganization(event)">
+                    <div class="form-group">
+                        <label>Organization Name *</label>
+                        <input type="text" id="setup-org-name" required placeholder="e.g. Downtown Fitness Club">
+                    </div>
+                    <div class="form-group">
+                        <label>Description</label>
+                        <textarea id="setup-org-desc" placeholder="Tell residents about your organization..."></textarea>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Category *</label>
+                            <select id="setup-org-category" required>
+                                <option value="">Select a category</option>
+                                <option value="fitness">Fitness</option>
+                                <option value="social">Social</option>
+                                <option value="food">Food & Dining</option>
+                                <option value="education">Education</option>
+                                <option value="entertainment">Entertainment</option>
+                                <option value="wellness">Wellness</option>
+                                <option value="community">Community</option>
+                                <option value="business">Business</option>
+                                <option value="nonprofit">Nonprofit</option>
+                                <option value="other">Other</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Phone</label>
+                            <input type="tel" id="setup-org-phone" placeholder="(555) 123-4567">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Website</label>
+                        <input type="url" id="setup-org-website" placeholder="https://yourorg.com">
+                    </div>
+                    <div class="form-group">
+                        <label>Location</label>
+                        <input type="text" id="setup-org-location" placeholder="e.g. 123 Main Street, Dallas TX">
+                    </div>
+                    <div class="form-group">
+                        <label>Profile Image URL</label>
+                        <input type="url" id="setup-org-image" placeholder="https://example.com/logo.png">
+                        <p class="hint">URL to your organization's logo or profile image</p>
+                    </div>
+                    <div class="modal-actions" style="margin-top:24px">
+                        <button type="button" class="btn btn-secondary" onclick="signOut()">Cancel</button>
+                        <button type="submit" class="btn btn-primary" id="setup-submit-btn">Create Organization</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- =============================================
+         MAIN APP VIEW
+         ============================================= -->
+    <div id="view-app">
+        <div class="app">
+            <!-- Sidebar -->
+            <aside class="sidebar">
+                <div class="sidebar-logo">
+                    <h1>Sort <span>Organizations</span></h1>
+                    <p>Organizer Portal</p>
+                </div>
+
+                <div class="sidebar-nav">
+                    <div class="nav-item active" data-page="dashboard">
+                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+                        Dashboard
+                    </div>
+                    <div class="nav-item" data-page="events">
+                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                        Events
+                    </div>
+                    <div class="nav-item" data-page="calendar">
+                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"/></svg>
+                        Calendar
+                    </div>
+                    <div class="nav-item" data-page="tickets">
+                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z"/></svg>
+                        Tickets & Check-in
+                    </div>
+                    <div class="nav-item" data-page="stats">
+                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+                        Analytics
+                    </div>
+                    <div class="nav-item" data-page="chats">
+                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>
+                        Chats
+                    </div>
+                    <div class="nav-item" data-page="profits">
+                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                        Revenue
+                    </div>
+
+                    <div class="nav-separator"></div>
+
+                    <div class="nav-item" data-page="profile">
+                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
+                        Organization
+                    </div>
+                    <div class="nav-item danger" onclick="signOut()">
+                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+                        Sign Out
+                    </div>
+                </div>
+
+                <div class="sidebar-footer">
+                    <div class="org-info">
+                        <div class="org-avatar" id="sidebar-avatar"></div>
+                        <div style="overflow:hidden">
+                            <div class="org-name" id="sidebar-org-name">Organization</div>
+                            <div class="org-email" id="sidebar-user-email">email@example.com</div>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- Main Content -->
+            <main class="main">
+
+                <!-- =============================================
+                     DASHBOARD PAGE
+                     ============================================= -->
+                <div class="page active" id="page-dashboard">
+                    <div class="page-header">
+                        <div>
+                            <h2 id="dashboard-welcome">Dashboard</h2>
+                            <p>Overview of your organization's activity</p>
+                        </div>
+                    </div>
+
+                    <div class="stats">
+                        <div class="stat-card">
+                            <div class="icon blue">
+                                <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                            </div>
+                            <div class="number" id="stat-total-events">0</div>
+                            <div class="label">Total Events</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="icon green">
+                                <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                            </div>
+                            <div class="number" id="stat-upcoming">0</div>
+                            <div class="label">Upcoming Events</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="icon orange">
+                                <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+                            </div>
+                            <div class="number" id="stat-attendees">0</div>
+                            <div class="label">Total Attendees</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="icon red">
+                                <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>
+                            </div>
+                            <div class="number" id="stat-followers">0</div>
+                            <div class="label">Followers</div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <h3>Recent Events</h3>
+                            <button class="btn btn-primary btn-sm" onclick="openEventModal()">+ Create Event</button>
+                        </div>
+                        <table>
+                            <thead><tr><th>Event</th><th>Date</th><th>Location</th><th>Attendees / Cap</th><th>Actions</th></tr></thead>
+                            <tbody id="dashboard-events"><tr><td colspan="5" class="empty-row">Loading...</td></tr></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- =============================================
+                     EVENTS PAGE
+                     ============================================= -->
+                <div class="page" id="page-events">
+                    <div class="page-header">
+                        <div>
+                            <h2>Events</h2>
+                            <p>Create and manage your organization's events</p>
+                        </div>
+                        <button class="btn btn-primary" onclick="openEventModal()">+ Create Event</button>
+                    </div>
+                    <div class="card">
+                        <table>
+                            <thead><tr><th>Event</th><th>Date &amp; Time</th><th>Location</th><th>Category</th><th>Price</th><th>Attendees / Cap</th><th>Actions</th></tr></thead>
+                            <tbody id="events-table"><tr><td colspan="7" class="empty-row">Loading...</td></tr></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- =============================================
+                     CALENDAR PAGE
+                     ============================================= -->
+                <div class="page" id="page-calendar">
+                    <div class="page-header">
+                        <div>
+                            <h2>Calendar</h2>
+                            <p>Visual overview of your events — drag to create new events</p>
+                        </div>
+                    </div>
+
+                    <div class="calendar-legend">
+                        <div class="calendar-legend-item">
+                            <div class="calendar-legend-dot" style="background:#4CAF50"></div>
+                            Filling up (75%+)
+                        </div>
+                        <div class="calendar-legend-item">
+                            <div class="calendar-legend-dot" style="background:#F59E0B"></div>
+                            Moderate (30-75%)
+                        </div>
+                        <div class="calendar-legend-item">
+                            <div class="calendar-legend-dot" style="background:#EF4444"></div>
+                            Low (<30%)
+                        </div>
+                        <div class="calendar-legend-item">
+                            <div class="calendar-legend-dot" style="background:#E2E8F0"></div>
+                            Past
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-body">
+                            <div id="calendar-container"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- =============================================
+                     TICKETS & CHECK-IN PAGE
+                     ============================================= -->
+                <div class="page" id="page-tickets">
+                    <div class="page-header">
+                        <div>
+                            <h2>Tickets & Check-in</h2>
+                            <p>Manage attendees and check them in with QR codes</p>
+                        </div>
+                        <button class="btn btn-primary" onclick="openScanner()">
+                            <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"/></svg>
+                            Scan QR Code
+                        </button>
+                    </div>
+
+                    <!-- Event Selector -->
+                    <div class="card" style="margin-bottom:20px">
+                        <div class="card-body" style="padding:16px 24px">
+                            <div class="form-group" style="margin-bottom:0">
+                                <label>Select Event</label>
+                                <select id="ticket-event-select" onchange="onEventSelect()" style="max-width:500px">
+                                    <option value="">Select an event...</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Attendee Section (hidden until event selected) -->
+                    <div id="ticket-attendee-section" style="display:none">
+                        <!-- Stats -->
+                        <div class="ticket-stats">
+                            <div class="ticket-stat">
+                                <div class="number" id="ticket-stat-total" style="color:var(--blue)">0</div>
+                                <div class="label">Total Attendees</div>
+                            </div>
+                            <div class="ticket-stat">
+                                <div class="number" id="ticket-stat-checkedin" style="color:#4CAF50">0</div>
+                                <div class="label">Checked In</div>
+                            </div>
+                            <div class="ticket-stat">
+                                <div class="number" id="ticket-stat-remaining" style="color:var(--orange)">0</div>
+                                <div class="label">Remaining</div>
+                            </div>
+                        </div>
+
+                        <!-- Filters + Export -->
+                        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+                            <div class="ticket-filters">
+                                <button class="ticket-filter-btn active" data-filter="all" onclick="setTicketFilter('all')">All</button>
+                                <button class="ticket-filter-btn" data-filter="checked_in" onclick="setTicketFilter('checked_in')">Checked In</button>
+                                <button class="ticket-filter-btn" data-filter="not_checked_in" onclick="setTicketFilter('not_checked_in')">Not Checked In</button>
+                            </div>
+                            <button class="btn btn-secondary btn-sm" onclick="exportCSV()">
+                                <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                                Export CSV
+                            </button>
+                        </div>
+
+                        <!-- Attendee Table -->
+                        <div class="card">
+                            <table>
+                                <thead><tr><th>Attendee</th><th>Status</th><th>Checked In At</th><th>QR Code</th><th>Action</th></tr></thead>
+                                <tbody id="ticket-attendees-body">
+                                    <tr><td colspan="5" class="empty-row">Select an event to view attendees</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- =============================================
+                     ANALYTICS PAGE
+                     ============================================= -->
+                <div class="page" id="page-stats">
+                    <div class="page-header">
+                        <div>
+                            <h2>Community Analytics</h2>
+                            <p>Track your community activation and event performance</p>
+                        </div>
+                    </div>
+
+                    <!-- Score Card -->
+                    <div class="stats-score-card">
+                        <div style="text-align:center">
+                            <div class="stats-score-number" id="stat-score" style="color:white">0</div>
+                            <div class="stats-score-label" id="stat-score-label">Getting Started</div>
+                        </div>
+                        <div class="stats-mini-grid">
+                            <div class="stats-mini-stat">
+                                <div class="number" id="stat-attendance-rate">0%</div>
+                                <div class="label">Attendance Rate</div>
+                            </div>
+                            <div class="stats-mini-stat">
+                                <div class="number" id="stat-repeat-rate">0%</div>
+                                <div class="label">Repeat Rate</div>
+                            </div>
+                            <div class="stats-mini-stat">
+                                <div class="number" id="stat-unique-attendees">0</div>
+                                <div class="label">Unique Attendees</div>
+                            </div>
+                            <div class="stats-mini-stat">
+                                <div class="number" id="stat-total-events-count">0</div>
+                                <div class="label">Total Events</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Date Range Filter -->
+                    <div class="stats-range-bar">
+                        <button class="stats-range-btn" data-range="7" onclick="setDateRange('7')">7 Days</button>
+                        <button class="stats-range-btn active" data-range="30" onclick="setDateRange('30')">30 Days</button>
+                        <button class="stats-range-btn" data-range="90" onclick="setDateRange('90')">90 Days</button>
+                        <button class="stats-range-btn" data-range="all" onclick="setDateRange('all')">All Time</button>
+                    </div>
+
+                    <!-- Charts Grid -->
+                    <div class="stats-charts-grid" id="stats-charts-grid">
+                        <div class="chart-card">
+                            <div class="chart-card-header">Attendance Rate</div>
+                            <div class="chart-card-body" style="height:200px;display:flex;align-items:center;justify-content:center">
+                                <canvas id="attendanceChart" style="max-width:180px;max-height:180px"></canvas>
+                            </div>
+                        </div>
+
+                        <div class="chart-card">
+                            <div class="chart-card-header">Category Breakdown</div>
+                            <div class="chart-card-body" style="height:200px;display:flex;align-items:center;justify-content:center">
+                                <canvas id="categoryChart" style="max-width:180px;max-height:180px"></canvas>
+                            </div>
+                        </div>
+
+                        <div class="chart-card full-width">
+                            <div class="chart-card-header">New Attendees Over Time</div>
+                            <div class="chart-card-body tall">
+                                <canvas id="growthChart"></canvas>
+                            </div>
+                        </div>
+
+                        <div class="chart-card">
+                            <div class="chart-card-header">Top Events by Attendance</div>
+                            <div class="chart-card-body tall">
+                                <canvas id="topEventsChart"></canvas>
+                            </div>
+                        </div>
+
+                        <div class="chart-card">
+                            <div class="chart-card-header">Follower Growth</div>
+                            <div class="chart-card-body tall">
+                                <canvas id="followerChart"></canvas>
+                            </div>
+                        </div>
+
+                        <div class="chart-card full-width">
+                            <div class="chart-card-header">Best Times for Events (Day &times; Hour)</div>
+                            <div class="chart-card-body">
+                                <div id="heatmap-grid"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- =============================================
+                     CHATS PAGE
+                     ============================================= -->
+                <div class="page" id="page-chats">
+                    <div class="page-header">
+                        <div>
+                            <h2>Chats</h2>
+                            <p>Support inbox and group chat moderation</p>
+                        </div>
+                    </div>
+
+                    <!-- Tabs -->
+                    <div class="chat-tabs">
+                        <button class="chat-tab-btn active" data-view="inbox" onclick="switchChatView('inbox')">Support Inbox</button>
+                        <button class="chat-tab-btn" data-view="moderation" onclick="switchChatView('moderation')">Group Moderation</button>
+                    </div>
+
+                    <!-- Inbox View -->
+                    <div id="chat-inbox-section" style="display:flex;margin-top:16px">
+                        <div class="chat-layout">
+                            <div class="chat-list" id="chat-inbox-list">
+                                <div style="padding:40px 20px;text-align:center;color:var(--gray-400)">Loading...</div>
+                            </div>
+                            <div class="chat-panel" id="chat-message-panel">
+                                <div class="chat-panel-header" id="chat-panel-title">Select a conversation</div>
+                                <div class="chat-messages" id="chat-messages-container"></div>
+                                <div class="chat-input-bar">
+                                    <input type="text" id="chat-message-input" placeholder="Type a message...">
+                                    <button class="btn btn-primary" onclick="sendMessage()">Send</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Moderation View -->
+                    <div id="chat-moderation-section" style="display:none;margin-top:16px">
+                        <div class="chat-layout">
+                            <div class="chat-list" id="chat-moderation-list">
+                                <div style="padding:40px 20px;text-align:center;color:var(--gray-400)">Loading...</div>
+                            </div>
+                            <div class="chat-panel" id="chat-mod-panel">
+                                <div class="chat-panel-header" id="chat-mod-title">Select a group chat</div>
+                                <div class="chat-messages" id="chat-mod-messages" style="padding:8px"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- =============================================
+                     REVENUE PAGE
+                     ============================================= -->
+                <div class="page" id="page-profits">
+                    <div class="page-header">
+                        <div>
+                            <h2>Revenue</h2>
+                            <p>Track payments and manage your earnings</p>
+                        </div>
+                    </div>
+                    <div id="profits-content">
+                        <!-- Content loaded dynamically by profits.js -->
+                    </div>
+                </div>
+
+                <!-- =============================================
+                     ORGANIZATION PROFILE PAGE
+                     ============================================= -->
+                <div class="page" id="page-profile">
+                    <div class="page-header">
+                        <div>
+                            <h2>Organization Profile</h2>
+                            <p>Update your organization's public information</p>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-body">
+                            <div class="profile-form">
+                                <div class="profile-header">
+                                    <div class="profile-avatar" id="profile-avatar"></div>
+                                    <div>
+                                        <h3 id="profile-display-name">Organization Name</h3>
+                                        <p style="color:var(--gray-500);font-size:13px" id="profile-display-category">Category</p>
+                                    </div>
+                                </div>
+
+                                <form id="profile-form" onsubmit="saveProfile(event)">
+                                    <div class="form-row">
+                                        <div class="form-group">
+                                            <label>Organization Name *</label>
+                                            <input type="text" id="prof-name" required placeholder="Organization name">
+                                        </div>
+                                        <div class="form-group">
+                                            <label>Category</label>
+                                            <select id="prof-category">
+                                                <option value="">Select a category</option>
+                                                <option value="fitness">Fitness</option>
+                                                <option value="social">Social</option>
+                                                <option value="food">Food & Dining</option>
+                                                <option value="education">Education</option>
+                                                <option value="entertainment">Entertainment</option>
+                                                <option value="wellness">Wellness</option>
+                                                <option value="community">Community</option>
+                                                <option value="business">Business</option>
+                                                <option value="nonprofit">Nonprofit</option>
+                                                <option value="other">Other</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div class="form-group">
+                                        <label>Description</label>
+                                        <textarea id="prof-description" placeholder="Tell people about your organization..." style="min-height:100px"></textarea>
+                                    </div>
+                                    <div class="form-group">
+                                        <label>Image URL</label>
+                                        <input type="url" id="prof-image" placeholder="https://example.com/logo.jpg">
+                                        <img class="image-preview" id="prof-image-preview">
+                                        <p class="hint">URL to your organization's logo or cover image</p>
+                                    </div>
+                                    <div class="form-row">
+                                        <div class="form-group">
+                                            <label>Website</label>
+                                            <input type="url" id="prof-website" placeholder="https://yourorg.com">
+                                        </div>
+                                        <div class="form-group">
+                                            <label>Email (linked to your account)</label>
+                                            <input type="email" id="prof-email" placeholder="contact@yourorg.com" readonly style="background:var(--gray-100);cursor:not-allowed;color:var(--gray-500)">
+                                        </div>
+                                    </div>
+                                    <div class="form-row">
+                                        <div class="form-group">
+                                            <label>Phone</label>
+                                            <input type="tel" id="prof-phone" placeholder="(555) 123-4567">
+                                        </div>
+                                        <div class="form-group">
+                                            <label>Location</label>
+                                            <input type="text" id="prof-location" placeholder="123 Main Street, Dallas TX">
+                                        </div>
+                                    </div>
+                                    <div style="margin-top:24px">
+                                        <button type="submit" class="btn btn-primary" id="prof-save-btn">Save Changes</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </main>
+        </div>
+    </div>
+
+    <!-- =============================================
+         CREATE/EDIT EVENT MODAL
+         ============================================= -->
+    <div class="modal-overlay" id="event-modal">
+        <div class="modal">
+            <h2 id="event-modal-title">Create Event</h2>
+            <p class="subtitle">Fill in the details for your event</p>
+            <form id="event-form" onsubmit="saveEvent(event)">
+                <input type="hidden" id="evt-id">
+
+                <!-- Basic Info -->
+                <div class="form-section">
+                    <div class="form-section-title">Basic Info</div>
+                    <div class="form-group">
+                        <label>Event Title *</label>
+                        <input type="text" id="evt-title" required placeholder="e.g. Morning Yoga in the Park">
+                    </div>
+                    <div class="form-group">
+                        <label>Description</label>
+                        <textarea id="evt-description" placeholder="Describe your event..."></textarea>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Category</label>
+                            <select id="evt-category">
+                                <option value="">Select category</option>
+                                <option value="fitness">Fitness</option>
+                                <option value="social">Social</option>
+                                <option value="food">Food & Dining</option>
+                                <option value="education">Education</option>
+                                <option value="entertainment">Entertainment</option>
+                                <option value="wellness">Wellness</option>
+                                <option value="community">Community</option>
+                                <option value="other">Other</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Cover Image</label>
+                            <input type="hidden" id="evt-image" value="">
+                            <div class="upload-area" id="evt-upload-area">
+                                <div class="upload-placeholder" id="evt-upload-placeholder">
+                                    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/>
+                                        <polyline points="17 8 12 3 7 8"/>
+                                        <line x1="12" y1="3" x2="12" y2="15"/>
+                                    </svg>
+                                    <span>Click to upload or drag &amp; drop</span>
+                                    <span class="upload-hint">PNG, JPG, WebP, or GIF (max 5MB)</span>
+                                </div>
+                                <img class="image-preview" id="evt-image-preview">
+                                <button type="button" class="upload-remove-btn" id="evt-upload-remove" style="display:none">&#215;</button>
+                            </div>
+                            <input type="file" id="evt-image-file" accept="image/png,image/jpeg,image/webp,image/gif" style="display:none">
+                            <div class="upload-status" id="evt-upload-status"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Date & Time -->
+                <div class="form-section">
+                    <div class="form-section-title">Date &amp; Time</div>
+                    <div class="form-row-3">
+                        <div class="form-group">
+                            <label>Date *</label>
+                            <input type="date" id="evt-date" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Start Time *</label>
+                            <input type="time" id="evt-start-time" required>
+                        </div>
+                        <div class="form-group">
+                            <label>End Time *</label>
+                            <input type="time" id="evt-end-time" required>
+                        </div>
+                    </div>
+                    <div class="checkbox-group">
+                        <input type="checkbox" id="evt-recurring" onchange="toggleRecurrence()">
+                        <label for="evt-recurring">This is a recurring event</label>
+                    </div>
+                    <div class="recurrence-options" id="recurrence-options">
+                        <div class="form-group">
+                            <label>Recurrence</label>
+                            <select id="evt-recurrence-rule">
+                                <option value="daily">Daily</option>
+                                <option value="weekly">Weekly</option>
+                                <option value="biweekly">Biweekly</option>
+                                <option value="monthly">Monthly</option>
+                            </select>
+                        </div>
+                        <p style="font-size:12px;color:var(--gray-500);margin-top:4px;">Recurring events will be automatically created for one year from the start date.</p>
+                    </div>
+                </div>
+
+                <!-- Location -->
+                <div class="form-section">
+                    <div class="form-section-title">Location</div>
+                    <div class="form-group">
+                        <label>Location Name *</label>
+                        <div style="display:flex;gap:8px;">
+                            <input type="text" id="evt-location" required placeholder="e.g. Klyde Warren Park, Dallas TX" style="flex:1;">
+                            <button type="button" id="btn-geocode" onclick="geocodeLocation()" style="white-space:nowrap;padding:10px 16px;background:var(--blue);color:white;border:none;border-radius:var(--radius);cursor:pointer;font-size:13px;font-weight:500;">Lookup Coords</button>
+                        </div>
+                        <p id="geocode-status" style="font-size:12px;color:var(--gray-500);margin-top:4px;"></p>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Latitude</label>
+                            <input type="number" step="any" id="evt-latitude" placeholder="32.7890">
+                        </div>
+                        <div class="form-group">
+                            <label>Longitude</label>
+                            <input type="number" step="any" id="evt-longitude" placeholder="-96.8010">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Pricing & Capacity -->
+                <div class="form-section">
+                    <div class="form-section-title">Pricing &amp; Capacity</div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Price ($)</label>
+                            <input type="number" step="0.01" min="0" id="evt-price" value="0" placeholder="0 = Free">
+                            <p class="hint">Set to 0 for a free event</p>
+                        </div>
+                        <div class="form-group">
+                            <label>Capacity</label>
+                            <input type="number" min="1" id="evt-capacity" value="50" placeholder="50">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Agenda -->
+                <div class="form-section">
+                    <div class="form-section-title">Agenda</div>
+                    <p class="hint" style="margin-bottom:12px">Add time slots and activities for your event schedule.</p>
+                    <div class="agenda-rows" id="agenda-rows"></div>
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="addAgendaRow()">+ Add Agenda Item</button>
+                </div>
+
+                <!-- What's Included -->
+                <div class="form-section">
+                    <div class="form-section-title">What's Included</div>
+                    <div class="form-group">
+                        <div class="amenity-input-wrap">
+                            <input type="text" id="evt-amenity-input" placeholder="e.g. Water, Towels, Free food">
+                            <button type="button" class="btn btn-secondary btn-sm" onclick="addEventAmenity()">Add</button>
+                        </div>
+                        <div class="amenity-tags" id="evt-amenity-tags"></div>
+                        <p class="hint">Press Enter or click Add for each item</p>
+                    </div>
+                </div>
+
+                <!-- Location Amenities -->
+                <div class="form-section">
+                    <div class="form-section-title">Location Amenities</div>
+                    <p class="hint" style="margin-bottom:12px">Select amenities available at the event venue.</p>
+                    <div class="checkbox-grid" id="loc-amenities-grid">
+                        <label class="checkbox-item"><input type="checkbox" value="Handicap Accessible" class="loc-amenity-cb"> Handicap Accessible</label>
+                        <label class="checkbox-item"><input type="checkbox" value="Free Parking" class="loc-amenity-cb"> Free Parking</label>
+                        <label class="checkbox-item"><input type="checkbox" value="Public Transit Nearby" class="loc-amenity-cb"> Public Transit Nearby</label>
+                        <label class="checkbox-item"><input type="checkbox" value="Historical Building" class="loc-amenity-cb"> Historical Building</label>
+                        <label class="checkbox-item"><input type="checkbox" value="Outdoor Space" class="loc-amenity-cb"> Outdoor Space</label>
+                        <label class="checkbox-item"><input type="checkbox" value="Indoor Space" class="loc-amenity-cb"> Indoor Space</label>
+                        <label class="checkbox-item"><input type="checkbox" value="WiFi Available" class="loc-amenity-cb"> WiFi Available</label>
+                        <label class="checkbox-item"><input type="checkbox" value="Food Service" class="loc-amenity-cb"> Food Service</label>
+                        <label class="checkbox-item"><input type="checkbox" value="Restrooms" class="loc-amenity-cb"> Restrooms</label>
+                    </div>
+                </div>
+
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-secondary" onclick="closeModal('event-modal')">Cancel</button>
+                    <button type="submit" class="btn btn-primary" id="evt-submit-btn">Create Event</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- =============================================
+         QR CODE DISPLAY MODAL
+         ============================================= -->
+    <div class="modal-overlay" id="qr-display-modal">
+        <div class="modal" style="max-width:400px;text-align:center">
+            <h2>QR Ticket</h2>
+            <p class="subtitle" id="qr-display-name">Attendee Name</p>
+            <div id="qr-display-canvas" style="margin:20px auto"></div>
+            <div class="modal-actions">
+                <button class="btn btn-secondary" onclick="closeModal('qr-display-modal')">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =============================================
+         QR SCANNER MODAL
+         ============================================= -->
+    <div class="modal-overlay" id="scanner-modal">
+        <div class="modal" style="max-width:500px">
+            <h2>Scan QR Code</h2>
+            <p class="subtitle">Point your camera at the attendee's QR code ticket</p>
+            <div id="scanner-reader" style="width:100%;border-radius:8px;overflow:hidden;margin-bottom:16px"></div>
+            <div id="scanner-result"></div>
+            <div class="modal-actions">
+                <button class="btn btn-secondary" onclick="closeScanner()">Close Scanner</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =============================================
+         TOAST
+         ============================================= -->
+    <div class="toast" id="toast"></div>
+
+    <!-- =============================================
+         JAVASCRIPT MODULES (order matters!)
+         ============================================= -->
+    <script src="js/config.js"></script>
+    <script src="js/utils.js"></script>
+    <script src="js/app.js"></script>
+    <script src="js/dashboard.js"></script>
+    <script src="js/events.js"></script>
+    <script src="js/profile.js"></script>
+    <script src="js/calendar.js"></script>
+    <script src="js/tickets.js"></script>
+    <script src="js/stats.js"></script>
+    <script src="js/chats.js"></script>
+    <script src="js/profits.js"></script>
+</body>
+</html>
